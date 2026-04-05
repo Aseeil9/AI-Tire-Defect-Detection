@@ -1,0 +1,42 @@
+% الخطوة 6 المطورة: التقييم النهائي الشامل - المهندس أصيل
+clear; clc;
+
+% 1. تحديد المسار وتحميل البيانات من جديد (عشان ما يطلع خطأ Variable)
+rootFolder = 'D:\Tire_AI_Project'; 
+
+if ~exist(rootFolder, 'dir')
+    error('يا أصيل.. المجلد مو موجود، تأكد من مسار الـ D:');
+end
+
+imds = imageDatastore(rootFolder, ...
+    'IncludeSubfolders', true, ...
+    'LabelSource', 'foldernames');
+
+% تقسيم البيانات (ناخذ الـ 20% حقت الاختبار بس)
+[~, imdsValidation] = splitEachLabel(imds, 0.8, 'randomize');
+
+% تجهيز الصور للاختبار (توحيد الحجم والألوان)
+augimdsValidation = augmentedImageDatastore([224 224], imdsValidation, ...
+    'ColorPreprocessing', 'gray2rgb');
+
+% 2. تحميل الموديل اللي تعبنا عليه (Tire_AI_Model.mat)
+if exist('Tire_AI_Model.mat', 'file')
+    load('Tire_AI_Model.mat');
+    disp('كفو! تم تحميل الموديل بنجاح.');
+else
+    error('يا أصيل.. ملف الموديل .mat مو موجود في المجلد الحالي!');
+end
+
+% 3. توقع النتائج (هنا الموديل يختبر نفسه)
+disp('جاري فحص صور الاختبار وحساب الدقة.. لحظات..');
+predictedLabels = classify(trainedNet, au gimdsValidation);
+actualLabels = imdsValidation.Labels;
+
+% 4. حساب الدقة النهائية ورسم مصفوفة الحيرة (Confusion Matrix)
+accuracy = mean(predictedLabels == actualLabels);
+
+figure('Name', 'نتائج مشروع أصيل - Confusion Matrix');
+plotconfusion(actualLabels, predictedLabels);
+title(['الدقة النهائية لفحص الإطارات: ', num2str(accuracy*100, '%.2f'), '%']);
+
+fprintf('ما شاء الله! الدقة النهائية هي: %.2f%%\n', accuracy * 100);
